@@ -337,8 +337,14 @@ export default function POS() {
         if (item.cat === 'Promotion') return {};
         return { orderLines: prev.orderLines.map((l) => l.lineKey === lineKey ? { ...l, qty: l.qty + 1 } : l) };
       }
+      // Only one Promotion-category discount applies at a time — picking a different one
+      // (e.g. "10% TSS" while "50% Discount" is active) replaces it rather than stacking,
+      // since computeFromLines only tracks a single active promo percent.
+      const orderLines = item.cat === 'Promotion'
+        ? prev.orderLines.filter((l) => l.cat !== 'Promotion')
+        : prev.orderLines;
       return {
-        orderLines: [...prev.orderLines, {
+        orderLines: [...orderLines, {
           lineKey, id: item.id, name: item.name, nameZh: item.nameZh,
           price: item.price, qty: 1, cat: item.cat, modifiers,
         }],
